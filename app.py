@@ -1,4 +1,6 @@
 
+%%writefile app.py
+
 import streamlit as st
 import matplotlib.pyplot as plt
 import heapq
@@ -22,14 +24,19 @@ wind_cells = [
     (3, 5), (4, 3)
 ]
 
+
 def heuristic(a, b):
     return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
+
 def neighbors(node, obstacles):
     r, c = node
+
     moves = [
-        (r-1, c), (r+1, c),
-        (r, c-1), (r, c+1)
+        (r - 1, c),
+        (r + 1, c),
+        (r, c - 1),
+        (r, c + 1)
     ]
 
     return [
@@ -38,6 +45,7 @@ def neighbors(node, obstacles):
         and 0 <= y < SIZE
         and (x, y) not in obstacles
     ]
+
 
 def search(algorithm, wind_cost, obstacles):
     queue = [(0, 0, START)]
@@ -105,7 +113,9 @@ wind = st.sidebar.selectbox(
     ["Calm", "Moderate", "Strong"]
 )
 
-show_wind = st.sidebar.checkbox("Enable Wind Zones", True)
+show_wind = st.sidebar.checkbox(
+    "Enable Wind Zones", True
+)
 
 wind_values = {
     "Calm": 0,
@@ -115,39 +125,59 @@ wind_values = {
 
 wind_cost = wind_values[wind] if show_wind else 0
 
+
+# Calculate the original route first
+original_path, original_visited, original_cost = search(
+    algorithm, wind_cost, base_obstacles
+)
+
+
 st.sidebar.header("Dynamic Obstacle")
 
 enable_obstacle = st.sidebar.checkbox(
-    "Add New Obstacle",
-    False
+    "Add New Obstacle", False
 )
 
-new_obstacle = st.sidebar.selectbox(
-    "Choose Obstacle Location",
-    [(1, 1), (2, 3), (3, 3), (5, 2), (6, 4)]
-)
+# Offer locations that are actually on the original route
+if original_path and len(original_path) > 2:
+    obstacle_options = original_path[1:-1]
+
+    new_obstacle = st.sidebar.selectbox(
+        "Choose a location on the original route",
+        obstacle_options,
+        format_func=lambda cell: f"Row {cell[0]}, Column {cell[1]}"
+    )
+else:
+    obstacle_options = []
+    new_obstacle = None
+
 
 obstacles = base_obstacles.copy()
 
-if enable_obstacle:
-    if new_obstacle not in [START, GOAL]:
-        obstacles.append(new_obstacle)
+if enable_obstacle and new_obstacle is not None:
+    obstacles.append(new_obstacle)
 
+
+# Calculate the final route
 path, visited, path_cost = search(
     algorithm, wind_cost, obstacles
 )
+
 
 if path:
     st.subheader("Drone Navigation Grid")
 
     position = st.slider(
         "Drone Movement",
-        0, len(path) - 1, 0
+        0,
+        len(path) - 1,
+        0
     )
 
     drone = path[position]
 
     col1, col2, col3 = st.columns(3)
+
     col1.metric("Path Cost", path_cost)
     col2.metric("Visited Nodes", len(visited))
     col3.metric("Route Steps", len(path) - 1)
@@ -175,7 +205,9 @@ if path:
 
             ax.add_patch(
                 plt.Rectangle(
-                    (c, SIZE - 1 - r), 1, 1,
+                    (c, SIZE - 1 - r),
+                    1,
+                    1,
                     facecolor=color,
                     edgecolor="gray"
                 )
@@ -184,9 +216,15 @@ if path:
     x = [c + 0.5 for r, c in path]
     y = [SIZE - 1 - r + 0.5 for r, c in path]
 
-    ax.plot(x, y, color="blue", linewidth=3)
+    ax.plot(
+        x, y,
+        color="blue",
+        linewidth=3,
+        label="Drone Route"
+    )
 
     r, c = drone
+
     ax.scatter(
         c + 0.5,
         SIZE - 1 - r + 0.5,
@@ -207,15 +245,23 @@ if path:
     st.write("Green: Start | Red: Goal | Blue: Route")
     st.write("Black: Obstacles | Orange: Wind Zones")
     st.write("Cyan: Drone Position")
+
+    if enable_obstacle and new_obstacle is not None:
+        st.write("New Obstacle:", new_obstacle)
+
+        if path != original_path:
+            st.success("Obstacle detected. A new route has been calculated.")
+        else:
+            st.warning("The route did not change. Try another algorithm.")
+
+    else:
+        st.success("Original route successfully calculated.")
+
     st.write("Drone Position:", drone)
-
-    if enable_obstacle:
-        st.success("New obstacle added. Route recalculated.")
-
-    st.success("Route successfully calculated.")
 
 else:
     st.error("No route found. Try another obstacle location.")
+
 
 st.subheader("Mission Information")
 st.write("Algorithm:", algorithm)
