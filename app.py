@@ -12,7 +12,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# ------------------ Custom Styling (Compact & Clean) ------------------
+# ------------------ Custom Styling (Compact & Dark/Light Mode Safe) ------------------
 st.markdown("""
 <style>
     .block-container {
@@ -64,16 +64,36 @@ st.markdown("""
         display: inline-block;
     }
     div[data-testid="stMetric"] {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 8px 12px;
+        background: linear-gradient(135deg, #102a36 0%, #163b48 100%) !important;
+        border: 1px solid #2c7a7b !important;
+        border-radius: 12px !important;
+        padding: 10px 14px !important;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
     }
-    div[data-testid="stMetricLabel"] {
-        font-size: 0.78rem;
+    div[data-testid="stMetricLabel"],
+    div[data-testid="stMetricLabel"] p,
+    div[data-testid="stMetricLabel"] div {
+        font-size: 0.80rem !important;
+        color: #99f6e4 !important;
+        font-weight: 600 !important;
     }
-    div[data-testid="stMetricValue"] {
-        font-size: 1.35rem;
+    div[data-testid="stMetricValue"],
+    div[data-testid="stMetricValue"] div {
+        font-size: 1.45rem !important;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+    }
+    @keyframes floatUp {
+        0%   { transform: translateY(0) scale(1); opacity: 1; }
+        100% { transform: translateY(-90vh) scale(1.25); opacity: 0; }
+    }
+    .drone-celebrate {
+        position: fixed;
+        bottom: -40px;
+        font-size: 28px;
+        z-index: 9999;
+        pointer-events: none;
+        animation: floatUp 3.2s ease-out forwards;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -391,7 +411,17 @@ if path:
             plt.close(fig)
             render_telemetry(step_idx)
             time.sleep(flight_speed)
-        st.balloons()
+        st.toast("Medical delivery completed safely at (7, 7)!", icon="🚁")
+        st.success("🎉 Delivery Complete! Medical supplies reached the goal safely.")
+        st.markdown("""
+        <div class="drone-celebrate" style="left:12%; animation-delay:0.0s;">🚁</div>
+        <div class="drone-celebrate" style="left:25%; animation-delay:0.25s;">✨</div>
+        <div class="drone-celebrate" style="left:38%; animation-delay:0.1s;">💊</div>
+        <div class="drone-celebrate" style="left:50%; animation-delay:0.35s;">🏥</div>
+        <div class="drone-celebrate" style="left:64%; animation-delay:0.15s;">✅</div>
+        <div class="drone-celebrate" style="left:78%; animation-delay:0.3s;">🚁</div>
+        <div class="drone-celebrate" style="left:88%; animation-delay:0.05s;">✨</div>
+        """, unsafe_allow_html=True)
     else:
         fig = draw_grid(path, visited, obstacles, path[position], show_wind, dynamic_obs_active)
         grid_placeholder.pyplot(fig, use_container_width=False)
